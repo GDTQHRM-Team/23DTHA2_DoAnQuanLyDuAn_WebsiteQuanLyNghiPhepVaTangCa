@@ -1,0 +1,48 @@
+import { UserProfile, UserRole } from '@/types/user';
+
+export const MOCK_USERS: Record<UserRole, UserProfile> = {
+  employee: {
+    id: 'user-emp-01',
+    employeeCode: 'EMP-1042',
+    name: 'Nguyễn Văn An',
+    email: 'nguyen.van.an@enterprise.vn',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    role: 'employee',
+    department: 'Kỹ thuật phần mềm',
+    position: 'Frontend Developer',
+    pendingApprovalsCount: 0,
+  },
+  manager: {
+    id: 'user-mgr-01',
+    employeeCode: 'MGR-0215',
+    name: 'Trần Thị Mai',
+    email: 'tran.thi.mai@enterprise.vn',
+    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
+    role: 'manager',
+    department: 'Kỹ thuật phần mềm',
+    position: 'Trưởng phòng Kỹ thuật',
+    pendingApprovalsCount: 3,
+  },
+  hr: {
+    id: 'user-hr-01',
+    employeeCode: 'HR-0089',
+    name: 'Lê Hoàng Phúc',
+    email: 'le.hoang.phuc@enterprise.vn',
+    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    role: 'hr',
+    department: 'Nhân sự & Đào tạo',
+    position: 'Chuyên viên Nhân sự Cấp cao',
+    pendingApprovalsCount: 5,
+  },
+  admin: {
+    id: 'user-adm-01',
+    employeeCode: 'ADM-0001',
+    name: 'Phạm Minh Đức',
+    email: 'pham.minh.duc@enterprise.vn',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+    role: 'admin',
+    department: 'Ban Điều hành',
+    position: 'Giám đốc Điều hành & Admin',
+    pendingApprovalsCount: 2,
+  },
+};
