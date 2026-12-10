@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { RequestModule } from '@/components/requests/RequestModule';
 import { AppShell } from '@/components/layout/AppShell';
 import { RoleDashboardPreview } from '@/components/dashboard/RoleDashboardPreview';
 import { useUserRole } from '@/context/UserRoleContext';
@@ -18,6 +19,8 @@ export default function Home() {
     <AppShell>
       {activeNav === 'dashboard' ? (
         <RoleDashboardPreview />
+      ) : /^(leave(-create|-my)?$|overtime|approvals)/.test(activeNav) ? (
+        <RequestModule key={`${activeNav}-${currentRole}`} view={activeNav} />
       ) : (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
