@@ -11,13 +11,9 @@ import {
   CalendarOff,
   Clock,
   CheckSquare,
-  CalendarDays,
-  Users,
-  BarChart3,
-  Sliders,
   ChevronDown,
   Layers,
-  Sparkles,
+  Database,
 } from 'lucide-react';
 
 export function Sidebar() {
@@ -26,8 +22,6 @@ export function Sidebar() {
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     leave: true,
     overtime: true,
-    'hr-management': true,
-    settings: true,
   });
 
   const toggleGroup = (groupId: string) => {
@@ -47,23 +41,16 @@ export function Sidebar() {
         return <Clock className={className} />;
       case 'CheckSquare':
         return <CheckSquare className={className} />;
-      case 'CalendarDays':
-        return <CalendarDays className={className} />;
-      case 'Users':
-        return <Users className={className} />;
-      case 'BarChart3':
-        return <BarChart3 className={className} />;
-      case 'Sliders':
-        return <Sliders className={className} />;
       default:
         return <Layers className={className} />;
     }
   };
 
-  // Filter items allowed for current role
   const filteredNavItems = NAVIGATION_ITEMS.filter((item) =>
     item.roles.includes(currentRole)
   );
+
+  const pendingApprovalsCount = currentUser?.pendingApprovalsCount || 0;
 
   return (
     <aside
@@ -71,7 +58,6 @@ export function Sidebar() {
         isSidebarCollapsed ? 'w-[72px]' : 'w-[260px]'
       }`}
     >
-      {/* Brand Header */}
       <div className="flex h-16 items-center px-4 border-b border-slate-200/80 dark:border-slate-800/80">
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-md shadow-blue-500/25">
@@ -90,7 +76,6 @@ export function Sidebar() {
         </div>
       </div>
 
-      {/* Role Indicator Banner */}
       {!isSidebarCollapsed && (
         <div className="mx-3 mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200/60 dark:bg-slate-800/50 dark:border-slate-800">
           <div className="flex items-center justify-between text-[11px]">
@@ -104,7 +89,6 @@ export function Sidebar() {
         </div>
       )}
 
-      {/* Navigation Menu List */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {filteredNavItems.map((item: NavItem) => {
           const isActive =
@@ -113,19 +97,21 @@ export function Sidebar() {
           const hasChildren = item.children && item.children.length > 0;
           const isGroupExpanded = expandedGroups[item.id] ?? false;
 
-          // Pending badge calculation
           const pendingBadge =
-            item.badgeKey === 'pendingApprovals' && currentUser.pendingApprovalsCount > 0
-              ? currentUser.pendingApprovalsCount
+            item.badgeKey === 'pendingApprovals' && pendingApprovalsCount > 0
+              ? pendingApprovalsCount
               : null;
 
           if (isSidebarCollapsed) {
-            // Collapsed icon-only mode
             return (
               <div key={item.id} className="relative group">
                 <button
                   onClick={() => {
-                    setActiveNav(item.id);
+                    if (hasChildren && item.children?.[0]) {
+                      setActiveNav(item.children[0].id);
+                    } else {
+                      setActiveNav(item.id);
+                    }
                   }}
                   className={`flex h-10 w-full items-center justify-center rounded-lg transition-all ${
                     isActive
@@ -145,7 +131,6 @@ export function Sidebar() {
             );
           }
 
-          // Expanded mode
           return (
             <div key={item.id} className="space-y-0.5">
               <button
@@ -191,7 +176,6 @@ export function Sidebar() {
                 </div>
               </button>
 
-              {/* Child Submenu */}
               {hasChildren && isGroupExpanded && (
                 <div className="ml-6 space-y-0.5 border-l border-slate-200/80 pl-2.5 dark:border-slate-800">
                   {item.children
@@ -219,18 +203,17 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer Info */}
       {!isSidebarCollapsed && (
         <div className="border-t border-slate-200/80 p-3 dark:border-slate-800">
-          <div className="rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50/50 p-2.5 dark:from-slate-800/60 dark:to-slate-800/30 border border-blue-100/60 dark:border-slate-700/60">
+          <div className="rounded-lg bg-gradient-to-br from-emerald-50 to-blue-50/50 p-2.5 dark:from-slate-800/60 dark:to-slate-800/30 border border-emerald-100/80 dark:border-slate-700/60">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <Database className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                AI Copilot Ready
+                SQL Server Active
               </span>
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-              Phê duyệt thông minh & tích hợp Chatbot Gemini ở Phase 2
+              Phê duyệt nhiều cấp & Chatbot AI kết nối trực tiếp CSDL
             </p>
           </div>
         </div>

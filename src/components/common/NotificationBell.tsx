@@ -1,17 +1,46 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
-import { MOCK_NOTIFICATIONS, NotificationItem } from '@/data/mockNotifications';
+import { useUserRole } from '@/context/UserRoleContext';
+import { NotificationDTO } from '@/types/user';
 import { Bell, CheckCheck, Clock, FileCheck, AlertCircle } from 'lucide-react';
+
+function formatRelativeTime(iso: string): string {
+  const diff = Date.now() - Date.parse(iso);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Vừa xong';
+  if (mins < 60) return `${mins} phút trước`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  return new Date(iso).toLocaleDateString('vi-VN');
+}
 
 export function NotificationBell() {
   const { t } = useLanguage();
-  const [notifications, setNotifications] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
+  const { currentUser, refreshKey } = useUserRole();
+  const [notifications, setNotifications] = useState<NotificationDTO[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const fetchNotifications = useCallback(async () => {
+    if (!currentUser) return;
+    try {
+      const res = await fetch('/api/notifications', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setNotifications(data.items || []);
+      }
+    } catch {
+      // ignore transient network errors
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    fetchNotifications();
+    const timer = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(timer);
+  }, [fetchNotifications, refreshKey]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -23,11 +52,29 @@ export function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const markAllAsRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const markAllAsRead = async () => {
+    await fetch('/api/notifications/read', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
   };
 
-  const getIcon = (type: NotificationItem['type']) => {
+  const markOneAsRead = async (id: number) => {
+    setNotifications((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isRead: true } : item))
+    );
+    await fetch('/api/notifications/read', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+  };
+
+  const getIcon = (type: NotificationDTO['type']) => {
     switch (type) {
       case 'leave':
         return <FileCheck className="h-4 w-4 text-emerald-500" />;
@@ -43,7 +90,10 @@ export function NotificationBell() {
   return (
     <div className="relative" ref={dropdownRef}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          setIsOpen(!isOpen);
+          if (!isOpen) fetchNotifications();
+        }}
         className="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         title={t('common.notifications')}
         aria-label="View notifications"
@@ -59,7 +109,6 @@ export function NotificationBell() {
 
       {isOpen && (
         <div className="absolute right-0 mt-1.5 w-80 sm:w-96 origin-top-right rounded-xl border border-slate-200 bg-white p-0 shadow-xl ring-1 ring-black/5 dark:border-slate-800 dark:bg-slate-900 z-50 overflow-hidden">
-          {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -82,7 +131,6 @@ export function NotificationBell() {
             )}
           </div>
 
-          {/* List */}
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {notifications.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">
@@ -90,10 +138,12 @@ export function NotificationBell() {
               </div>
             ) : (
               notifications.map((item) => (
-                <div
+                <button
                   key={item.id}
-                  className={`flex items-start gap-3 p-3.5 transition-colors ${
-                    item.unread
+                  type="button"
+                  onClick={() => !item.isRead && markOneAsRead(item.id)}
+                  className={`w-full text-left flex items-start gap-3 p-3.5 transition-colors ${
+                    !item.isRead
                       ? 'bg-blue-50/50 hover:bg-blue-50/80 dark:bg-blue-950/30 dark:hover:bg-blue-950/50'
                       : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
                   }`}
@@ -104,20 +154,20 @@ export function NotificationBell() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-1">
                       <p className="text-xs font-medium text-slate-900 dark:text-slate-100 leading-snug">
-                        {t(item.titleKey)}
+                        {item.title}
                       </p>
-                      {item.unread && (
+                      {!item.isRead && (
                         <span className="h-1.5 w-1.5 rounded-full bg-blue-600 shrink-0 mt-1" />
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
-                      {t(item.descKey)}
+                      {item.message}
                     </p>
                     <span className="text-[10px] text-slate-400 mt-1 block">
-                      {item.time}
+                      {formatRelativeTime(item.createdAt)}
                     </span>
                   </div>
-                </div>
+                </button>
               ))
             )}
           </div>

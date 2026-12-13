@@ -5,9 +5,9 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import { UserRoleProvider } from '@/context/UserRoleContext';
 
 export const metadata: Metadata = {
-  title: 'HRM Pro — Quản lý Nghỉ phép & Tăng ca (UI/UX Prototype)',
+  title: 'HRM Pro — Hệ thống Quản lý Nghỉ phép & Tăng ca',
   description:
-    'Hệ thống quản lý nghỉ phép và tăng ca có quy trình phê duyệt nhiều cấp, tích hợp Chatbot AI.',
+    'Hệ thống quản lý nghỉ phép và tăng ca kết nối SQL Server, phân quyền 4 vai trò, phê duyệt nhiều cấp và tích hợp Chatbot AI.',
 };
 
 export default function RootLayout({
@@ -20,9 +20,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-background font-sans antialiased">
         <ThemeProvider>
           <LanguageProvider>
-            <UserRoleProvider>
-              {children}
-            </UserRoleProvider>
+            <UserRoleProvider>{children}</UserRoleProvider>
           </LanguageProvider>
         </ThemeProvider>
       </body>

@@ -11,10 +11,6 @@ import {
   CalendarOff,
   Clock,
   CheckSquare,
-  CalendarDays,
-  Users,
-  BarChart3,
-  Sliders,
   Layers,
   X,
 } from 'lucide-react';
@@ -42,14 +38,6 @@ export function MobileNav() {
         return <Clock className={className} />;
       case 'CheckSquare':
         return <CheckSquare className={className} />;
-      case 'CalendarDays':
-        return <CalendarDays className={className} />;
-      case 'Users':
-        return <Users className={className} />;
-      case 'BarChart3':
-        return <BarChart3 className={className} />;
-      case 'Sliders':
-        return <Sliders className={className} />;
       default:
         return <Layers className={className} />;
     }
@@ -58,18 +46,16 @@ export function MobileNav() {
   const filteredNavItems = NAVIGATION_ITEMS.filter((item) =>
     item.roles.includes(currentRole)
   );
+  const pendingCount = currentUser?.pendingApprovalsCount || 0;
 
   return (
     <div className="fixed inset-0 z-50 lg:hidden">
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
         onClick={() => setIsMobileNavOpen(false)}
       />
 
-      {/* Drawer */}
       <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white p-4 shadow-2xl dark:bg-slate-900 flex flex-col z-50">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
@@ -93,20 +79,23 @@ export function MobileNav() {
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-4 space-y-1">
           {filteredNavItems.map((item: NavItem) => {
             const isActive = activeNav === item.id;
             const pendingBadge =
-              item.badgeKey === 'pendingApprovals' && currentUser.pendingApprovalsCount > 0
-                ? currentUser.pendingApprovalsCount
+              item.badgeKey === 'pendingApprovals' && pendingCount > 0
+                ? pendingCount
                 : null;
 
             return (
               <div key={item.id} className="space-y-1">
                 <button
                   onClick={() => {
-                    setActiveNav(item.id);
+                    if (item.children?.[0]) {
+                      setActiveNav(item.children[0].id);
+                    } else {
+                      setActiveNav(item.id);
+                    }
                     setIsMobileNavOpen(false);
                   }}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors ${

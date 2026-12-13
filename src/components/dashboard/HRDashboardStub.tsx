@@ -6,30 +6,44 @@ import { useUserRole } from '@/context/UserRoleContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import {
-  Users,
-  CalendarOff,
-  Clock,
-  ShieldAlert,
-  Building2,
-  FileSpreadsheet,
-} from 'lucide-react';
+import { Users, CalendarOff, Clock, ShieldAlert, Building2, FileSpreadsheet } from 'lucide-react';
+import type { DashboardPayload } from './RoleDashboardPreview';
 
-export function HRDashboardStub() {
+export function HRDashboardStub({ data }: { data: DashboardPayload }) {
   const { t } = useLanguage();
-  const { currentUser } = useUserRole();
+  const { currentUser, setActiveNav } = useUserRole();
 
-  const departmentData = [
-    { dept: 'Kỹ thuật phần mềm', employees: 54, onLeave: 2, otHours: 142.5, utilization: 68 },
-    { dept: 'Kinh doanh & Phát triển', employees: 38, onLeave: 3, otHours: 76.0, utilization: 82 },
-    { dept: 'Sản phẩm & UI/UX', employees: 22, onLeave: 1, otHours: 44.0, utilization: 59 },
-    { dept: 'Marketing & Truyền thông', employees: 18, onLeave: 0, otHours: 32.5, utilization: 45 },
-    { dept: 'Nhân sự & Vận hành', employees: 16, onLeave: 0, otHours: 17.0, utilization: 50 },
-  ];
+  const hrStats = data.hrStats || {
+    totalEmployees: 0,
+    absentToday: 0,
+    companyOtHours: 0,
+    pendingHrCount: 0,
+  };
+  const departmentData = data.departmentBreakdown || [];
+
+  const exportCsv = () => {
+    const header = 'Phong ban,Tong nhan su,Nghi hom nay,Tong gio OT,Ty le dung phep (%)\n';
+    const rows = departmentData
+      .map(
+        (d) =>
+          `"${d.department}",${d.employees},${d.onLeaveToday},${d.otHours},${d.utilization}`
+      )
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + header + rows], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bao-cao-phep-ot-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!currentUser) return null;
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl bg-gradient-to-r from-purple-700 via-indigo-700 to-blue-800 p-6 text-white shadow-lg">
         <div>
           <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md mb-2">
@@ -39,18 +53,28 @@ export function HRDashboardStub() {
             {t('dashboard.welcome')}, {currentUser.name}!
           </h2>
           <p className="text-sm text-purple-100 mt-1 max-w-xl">
-            Bảng điều khiển quản trị nhân sự, tỷ lệ sử dụng phép và tuân thủ định mức tăng ca toàn doanh nghiệp.
+            Tổng hợp tình hình nghỉ phép, giờ tăng ca và hàng đợi thẩm định cấp Nhân sự (HR).
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20">
+          <Button
+            variant="outline"
+            onClick={exportCsv}
+            className="border-white/40 bg-white/10 text-white hover:bg-white/20"
+          >
             <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-            Xuất báo cáo tháng
+            Xuất báo cáo CSV
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => setActiveNav('approvals')}
+            className="bg-white text-purple-700 hover:bg-purple-50"
+          >
+            Duyệt đơn ({hrStats.pendingHrCount})
           </Button>
         </div>
       </div>
 
-      {/* 4 HR KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -63,11 +87,10 @@ export function HRDashboardStub() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
-              148 <span className="text-sm font-normal text-slate-500">nhân sự</span>
+              {hrStats.totalEmployees}{' '}
+              <span className="text-sm font-normal text-slate-500">nhân sự</span>
             </div>
-            <p className="text-xs text-emerald-600 mt-2">
-              +4 nhân sự mới trong tháng
-            </p>
+            <p className="text-xs text-emerald-600 mt-2">Đang hoạt động trên hệ thống</p>
           </CardContent>
         </Card>
 
@@ -82,11 +105,10 @@ export function HRDashboardStub() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
-              6 <span className="text-sm font-normal text-slate-500">người (4.0%)</span>
+              {hrStats.absentToday}{' '}
+              <span className="text-sm font-normal text-slate-500">người</span>
             </div>
-            <p className="text-xs text-slate-500 mt-2">
-              4 phép năm, 2 nghỉ ốm
-            </p>
+            <p className="text-xs text-slate-500 mt-2">Đã duyệt nghỉ hôm nay</p>
           </CardContent>
         </Card>
 
@@ -101,11 +123,10 @@ export function HRDashboardStub() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
-              312.0 <span className="text-sm font-normal text-slate-500">giờ</span>
+              {hrStats.companyOtHours.toFixed(1)}{' '}
+              <span className="text-sm font-normal text-slate-500">giờ</span>
             </div>
-            <p className="text-xs text-slate-500 mt-2">
-              Trung bình 2.1h/nhân sự
-            </p>
+            <p className="text-xs text-slate-500 mt-2">OT đã duyệt trong tháng</p>
           </CardContent>
         </Card>
 
@@ -120,16 +141,16 @@ export function HRDashboardStub() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
-              5 <span className="text-sm font-normal text-slate-500">đơn chờ HR</span>
+              {hrStats.pendingHrCount}{' '}
+              <span className="text-sm font-normal text-slate-500">đơn chờ HR</span>
             </div>
             <p className="text-xs text-rose-600 mt-2 font-medium">
-              2 đơn nghỉ &gt;3 ngày
+              Đang ở bước Cấp 2 (HR)
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Department Breakdown Table */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
@@ -138,7 +159,7 @@ export function HRDashboardStub() {
               <span>{t('dashboard.hrDepartmentOverviewTitle')}</span>
             </CardTitle>
             <CardDescription>
-              Theo dõi phân bổ nhân sự, ngày phép và giờ tăng ca giữa các phòng ban
+              Thống kê thực tế theo phòng ban từ SQL Server
             </CardDescription>
           </div>
         </CardHeader>
@@ -156,29 +177,29 @@ export function HRDashboardStub() {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {departmentData.map((d) => (
-                  <tr key={d.dept} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                  <tr key={d.department} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-3 font-medium text-slate-900 dark:text-white">
-                      {d.dept}
+                      {d.department}
                     </td>
                     <td className="py-3 px-3 text-center tabular-nums text-slate-600 dark:text-slate-300">
                       {d.employees}
                     </td>
                     <td className="py-3 px-3 text-center tabular-nums">
-                      {d.onLeave > 0 ? (
-                        <Badge variant="warning">{d.onLeave}</Badge>
+                      {d.onLeaveToday > 0 ? (
+                        <Badge variant="warning">{d.onLeaveToday}</Badge>
                       ) : (
                         <span className="text-slate-400">0</span>
                       )}
                     </td>
                     <td className="py-3 px-3 text-center tabular-nums font-medium text-slate-700 dark:text-slate-200">
-                      {d.otHours}h
+                      {d.otHours.toFixed(1)}h
                     </td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-32 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                           <div
                             className="h-full bg-blue-600 rounded-full"
-                            style={{ width: `${d.utilization}%` }}
+                            style={{ width: `${Math.min(100, d.utilization)}%` }}
                           />
                         </div>
                         <span className="text-xs text-slate-500 tabular-nums">

@@ -24,20 +24,6 @@ export function Breadcrumbs() {
         return t('breadcrumbs.overtime');
       case 'approvals':
         return t('breadcrumbs.approvals');
-      case 'calendar':
-        return t('breadcrumbs.calendar');
-      case 'hr-management':
-      case 'employees':
-      case 'departments':
-      case 'leave-policies':
-        return t('breadcrumbs.hr');
-      case 'reports':
-        return t('breadcrumbs.reports');
-      case 'settings':
-      case 'users-roles':
-      case 'workflow-config':
-      case 'audit-log':
-        return t('breadcrumbs.settings');
       default:
         return t('breadcrumbs.dashboard');
     }
