@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { RequestModule } from '@/components/requests/RequestModule';
 import { AppShell } from '@/components/layout/AppShell';
 import { RoleDashboardPreview } from '@/components/dashboard/RoleDashboardPreview';
 import { LoginView } from '@/components/auth/LoginView';
